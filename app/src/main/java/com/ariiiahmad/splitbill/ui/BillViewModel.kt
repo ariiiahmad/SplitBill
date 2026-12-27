@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -38,6 +39,25 @@ class BillViewModel(app: Application) : AndroidViewModel(app) {
 
     val history: StateFlow<List<BillEntity>> = dao.observeAll()
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
+
+    /** Tagihan riwayat yang dikeluarkan dari ringkasan (default: semua ikut). */
+    private val _excluded = MutableStateFlow<Set<Long>>(emptySet())
+    val excluded: StateFlow<Set<Long>> = _excluded.asStateFlow()
+
+    fun toggleInSummary(id: Long) {
+        _excluded.value = if (id in _excluded.value) _excluded.value - id else _excluded.value + id
+    }
+
+    fun setAllInSummary(include: Boolean) {
+        _excluded.value = if (include) emptySet() else history.value.map { it.id }.toSet()
+    }
+
+    val summary: StateFlow<HistorySummaryResult> = combine(history, _excluded) { list, excluded ->
+        HistorySummary.summarize(
+            list.filter { it.id !in excluded }
+                .mapNotNull { e -> runCatching { json.decodeFromString<Bill>(e.json) }.getOrNull() },
+        )
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, HistorySummaryResult(emptyList(), 0))
 
     private val _scanning = MutableStateFlow(false)
     val scanning: StateFlow<Boolean> = _scanning.asStateFlow()

@@ -27,3 +27,16 @@ object ShareText {
         }
     }.trimEnd()
 }
+
+object SummaryShareText {
+    fun build(summary: com.ariiiahmad.splitbill.domain.HistorySummaryResult): String = buildString {
+        appendLine("*Ringkasan Split Bill (${summary.billCount} tagihan)*")
+        appendLine()
+        summary.people.forEach { p ->
+            appendLine("*${p.name}*: ${Rupiah.format(p.total)}")
+            p.bills.forEach { appendLine("  - ${it.billTitle}: ${Rupiah.format(it.amount)}") }
+        }
+        appendLine()
+        append("*Total semua: ${Rupiah.format(summary.grandTotal)}*")
+    }
+}

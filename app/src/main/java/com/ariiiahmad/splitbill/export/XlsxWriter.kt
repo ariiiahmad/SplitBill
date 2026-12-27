@@ -1,6 +1,7 @@
 package com.ariiiahmad.splitbill.export
 
 import com.ariiiahmad.splitbill.domain.BillResult
+import com.ariiiahmad.splitbill.domain.HistorySummaryResult
 import java.io.OutputStream
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
@@ -101,5 +102,16 @@ object XlsxWriter {
         val detail = mutableListOf<List<Any>>(listOf("Nama", "Menu", "Jumlah"))
         result.people.forEach { p -> p.lines.forEach { detail += listOf(p.person.name, it.label, it.amount) } }
         return listOf(Sheet("Ringkasan", summary), Sheet("Rincian", detail))
+    }
+
+    /** Sheet "Ringkasan" (total per nama) dan "Rincian" (per nama per tagihan) untuk riwayat. */
+    fun sheetsFor(summary: HistorySummaryResult): List<Sheet> {
+        val totals = mutableListOf<List<Any>>(listOf("Nama", "Jumlah Tagihan", "Total"))
+        summary.people.forEach { totals += listOf(it.name, it.bills.size, it.total) }
+        totals += listOf("TOTAL", summary.billCount, summary.grandTotal)
+
+        val detail = mutableListOf<List<Any>>(listOf("Nama", "Tagihan", "Jumlah"))
+        summary.people.forEach { p -> p.bills.forEach { detail += listOf(p.name, it.billTitle, it.amount) } }
+        return listOf(Sheet("Ringkasan", totals), Sheet("Rincian", detail))
     }
 }

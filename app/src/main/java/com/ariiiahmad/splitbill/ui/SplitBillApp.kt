@@ -26,9 +26,11 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
+enum class Screen { HOME, EDITOR, SUMMARY }
+
 @Composable
 fun SplitBillApp(vm: BillViewModel = viewModel()) {
-    var editing by rememberSaveable { mutableStateOf(false) }
+    var screen by rememberSaveable { mutableStateOf(Screen.HOME) }
     val snackbar = remember { SnackbarHostState() }
     val message by vm.message.collectAsStateWithLifecycle()
     LaunchedEffect(message) {
@@ -40,14 +42,20 @@ fun SplitBillApp(vm: BillViewModel = viewModel()) {
 
     Scaffold(snackbarHost = { SnackbarHost(snackbar) }) { padding ->
         Box(Modifier.padding(padding).fillMaxSize()) {
-            if (editing) {
-                BackHandler { editing = false }
-                EditorScreen(vm, onBack = { editing = false })
-            } else {
-                HomeScreen(
+            when (screen) {
+                Screen.EDITOR -> {
+                    BackHandler { screen = Screen.HOME }
+                    EditorScreen(vm, onBack = { screen = Screen.HOME })
+                }
+                Screen.SUMMARY -> {
+                    BackHandler { screen = Screen.HOME }
+                    SummaryScreen(vm, onBack = { screen = Screen.HOME })
+                }
+                Screen.HOME -> HomeScreen(
                     vm,
-                    onNew = { vm.newBill(); editing = true },
-                    onOpen = { vm.open(it); editing = true },
+                    onNew = { vm.newBill(); screen = Screen.EDITOR },
+                    onOpen = { vm.open(it); screen = Screen.EDITOR },
+                    onSummary = { screen = Screen.SUMMARY },
                 )
             }
         }
@@ -56,12 +64,17 @@ fun SplitBillApp(vm: BillViewModel = viewModel()) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun HomeScreen(vm: BillViewModel, onNew: () -> Unit, onOpen: (BillEntity) -> Unit) {
+private fun HomeScreen(vm: BillViewModel, onNew: () -> Unit, onOpen: (BillEntity) -> Unit, onSummary: () -> Unit) {
     val history by vm.history.collectAsStateWithLifecycle()
     var toDelete by remember { mutableStateOf<BillEntity?>(null) }
 
     Scaffold(
-        topBar = { TopAppBar(title = { Text("Split Bill") }) },
+        topBar = {
+            TopAppBar(
+                title = { Text("Split Bill") },
+                actions = { if (history.isNotEmpty()) TextButton(onClick = onSummary) { Text("Ringkasan") } },
+            )
+        },
         floatingActionButton = {
             ExtendedFloatingActionButton(onClick = onNew, icon = { Icon(Icons.Default.Add, null) }, text = { Text("Tagihan Baru") })
         },

@@ -24,12 +24,15 @@ object Sharing {
         }
     }
 
-    fun shareExcel(context: Context, title: String, result: BillResult) {
+    fun shareExcel(context: Context, title: String, result: BillResult) =
+        shareSheets(context, title, XlsxWriter.sheetsFor(result))
+
+    fun shareSheets(context: Context, title: String, sheets: List<Sheet>) {
         val dir = File(context.cacheDir, "exports").apply { mkdirs() }
         dir.listFiles()?.forEach { it.delete() }
         val safe = title.ifBlank { "tagihan" }.replace(Regex("[^A-Za-z0-9_-]+"), "_").trim('_').ifBlank { "tagihan" }
         val file = File(dir, "splitbill_$safe.xlsx")
-        file.outputStream().use { XlsxWriter.write(XlsxWriter.sheetsFor(result), it) }
+        file.outputStream().use { XlsxWriter.write(sheets, it) }
         val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
         val send = Intent(Intent.ACTION_SEND).apply {
             type = XLSX_MIME

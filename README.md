@@ -9,6 +9,7 @@ Aplikasi Android (Kotlin, Jetpack Compose) untuk membagi tagihan makan bersama. 
 - Biaya dibagi proporsional dengan metode sisa terbesar, sehingga jumlah semua orang selalu sama dengan total.
 - Bagikan hasil ke WhatsApp (teks) atau Excel (.xlsx).
 - Riwayat tagihan disimpan di perangkat (Room) dan bisa dihapus.
+- Ringkasan riwayat: total per nama dari tagihan yang dipilih, bisa dibagikan ke WhatsApp atau Excel.
 
 ## Build
 Butuh JDK 17 dan Android SDK 34.
